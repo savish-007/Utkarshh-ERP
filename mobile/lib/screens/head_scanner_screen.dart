@@ -49,9 +49,24 @@ class _HeadScannerScreenState extends State<HeadScannerScreen> {
       _camCtrl = MobileScannerController(
         detectionSpeed: DetectionSpeed.noDuplicates,
         facing: CameraFacing.back,
+        formats: const [BarcodeFormat.qrCode],
+        torchEnabled: false,
       );
       setState(() => _cameraOn = true);
     }
+  }
+
+  void _restartCamera() {
+    _camCtrl?.dispose();
+    setState(() {
+      _camCtrl = MobileScannerController(
+        detectionSpeed: DetectionSpeed.noDuplicates,
+        facing: CameraFacing.back,
+        formats: const [BarcodeFormat.qrCode],
+        torchEnabled: false,
+      );
+      _cameraOn = true;
+    });
   }
 
   Future<void> _loadMembers() async {
@@ -243,9 +258,10 @@ class _HeadScannerScreenState extends State<HeadScannerScreen> {
                   child: (_cameraOn && _camCtrl != null)
                       ? MobileScanner(
                           controller: _camCtrl!,
-                          errorBuilder: (context, error, _) {
+                          errorBuilder: (context, error) {
                             final denied = error.errorCode ==
                                 MobileScannerErrorCode.permissionDenied;
+                            final detail = error.errorDetails?.message;
                             return Container(
                               color: AppColors.ink,
                               padding: const EdgeInsets.all(20),
@@ -259,7 +275,7 @@ class _HeadScannerScreenState extends State<HeadScannerScreen> {
                                   Text(
                                     denied
                                         ? 'Allow Camera permission in Settings'
-                                        : 'Camera error: ${error.errorCode.name}',
+                                        : 'Camera error: ${error.errorCode.name}${detail != null && detail.isNotEmpty ? '\n$detail' : ''}',
                                     textAlign: TextAlign.center,
                                     style: const TextStyle(
                                       color: Colors.white,
@@ -267,15 +283,26 @@ class _HeadScannerScreenState extends State<HeadScannerScreen> {
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
-                                  if (denied) ...[
-                                    const SizedBox(height: 8),
-                                    TextButton(
-                                      onPressed: Geolocator.openAppSettings,
-                                      child: const Text('Open Settings',
-                                          style: TextStyle(
-                                              color: AppColors.amber)),
-                                    ),
-                                  ],
+                                  const SizedBox(height: 8),
+                                  Wrap(
+                                    spacing: 8,
+                                    alignment: WrapAlignment.center,
+                                    children: [
+                                      TextButton(
+                                        onPressed: _restartCamera,
+                                        child: const Text('Retry',
+                                            style: TextStyle(
+                                                color: Colors.white)),
+                                      ),
+                                      if (denied)
+                                        TextButton(
+                                          onPressed: Geolocator.openAppSettings,
+                                          child: const Text('Open Settings',
+                                              style: TextStyle(
+                                                  color: AppColors.amber)),
+                                        ),
+                                    ],
+                                  ),
                                 ],
                               ),
                             );
