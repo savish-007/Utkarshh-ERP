@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import '../config/app_theme.dart';
 import '../models/models.dart';
 import '../services/api_service.dart';
+import '../services/location_helper.dart';
 import '../widgets/role_badge.dart';
 
 class HeadMapScreen extends StatefulWidget {
@@ -77,21 +78,36 @@ class _HeadMapScreenState extends State<HeadMapScreen> {
   }
 
   Future<void> _pinMyGps() async {
-    try {
-      var perm = await Geolocator.checkPermission();
-      if (perm == LocationPermission.denied) {
-        perm = await Geolocator.requestPermission();
-      }
-      final pos = await Geolocator.getCurrentPosition();
-      setState(() {
-        _lat = double.parse(pos.latitude.toStringAsFixed(6));
-        _lng = double.parse(pos.longitude.toStringAsFixed(6));
-      });
-      _mapCtrl.move(LatLng(_lat, _lng), 17);
-      _msg('Pinned to GPS');
-    } catch (_) {
-      _msg('GPS unavailable');
+    final loc = await LocationHelper.getCurrentPosition();
+    if (!mounted) return;
+    if (loc.position == null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(loc.error ?? 'GPS unavailable'),
+            action: (loc.openLocationSettings || loc.openAppSettings)
+                ? SnackBarAction(
+                    label: 'Settings',
+                    onPressed: () {
+                      if (loc.openLocationSettings) {
+                        Geolocator.openLocationSettings();
+                      } else {
+                        Geolocator.openAppSettings();
+                      }
+                    },
+                  )
+                : null,
+          ),
+        );
+      return;
     }
+    setState(() {
+      _lat = double.parse(loc.position!.latitude.toStringAsFixed(6));
+      _lng = double.parse(loc.position!.longitude.toStringAsFixed(6));
+    });
+    _mapCtrl.move(LatLng(_lat, _lng), 17);
+    _msg('Pinned to GPS');
   }
 
   Future<void> _save() async {

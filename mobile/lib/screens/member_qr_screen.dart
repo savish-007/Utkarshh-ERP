@@ -5,6 +5,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../config/app_theme.dart';
 import '../config/departments.dart';
 import '../services/api_service.dart';
+import '../services/location_helper.dart';
 import '../widgets/role_badge.dart';
 
 class MemberQrScreen extends StatefulWidget {
@@ -27,19 +28,34 @@ class _MemberQrScreenState extends State<MemberQrScreen> {
   Future<void> _verifyGps() async {
     setState(() => _busy = true);
     try {
-      var perm = await Geolocator.checkPermission();
-      if (perm == LocationPermission.denied) {
-        perm = await Geolocator.requestPermission();
-      }
-      if (perm == LocationPermission.denied ||
-          perm == LocationPermission.deniedForever) {
-        _msg('Enable GPS permission');
+      final loc = await LocationHelper.getCurrentPosition();
+      if (!mounted) return;
+      if (loc.position == null) {
+        final msg = loc.error ?? 'GPS unavailable';
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(msg),
+              action: (loc.openLocationSettings || loc.openAppSettings)
+                  ? SnackBarAction(
+                      label: 'Settings',
+                      onPressed: () {
+                        if (loc.openLocationSettings) {
+                          Geolocator.openLocationSettings();
+                        } else {
+                          Geolocator.openAppSettings();
+                        }
+                      },
+                    )
+                  : null,
+            ),
+          );
         return;
       }
-      final pos = await Geolocator.getCurrentPosition();
       final res = await widget.api.locationPing(
-        lat: pos.latitude,
-        lng: pos.longitude,
+        lat: loc.position!.latitude,
+        lng: loc.position!.longitude,
       );
       if (res.ok) {
         final d = res.data['distanceMeters'];
@@ -49,8 +65,6 @@ class _MemberQrScreenState extends State<MemberQrScreen> {
       } else {
         _msg(res.message);
       }
-    } catch (_) {
-      _msg('GPS unavailable');
     } finally {
       if (mounted) setState(() => _busy = false);
     }

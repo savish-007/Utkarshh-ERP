@@ -5,6 +5,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../config/app_theme.dart';
 import '../config/departments.dart';
 import '../services/api_service.dart';
+import '../services/location_helper.dart';
 import '../widgets/role_badge.dart';
 
 class MemberHomeScreen extends StatefulWidget {
@@ -73,21 +74,35 @@ class _MemberHomeScreenState extends State<MemberHomeScreen> {
   }
 
   Future<void> _sendRealGps() async {
-    try {
-      var perm = await Geolocator.checkPermission();
-      if (perm == LocationPermission.denied) {
-        perm = await Geolocator.requestPermission();
-      }
-      if (perm == LocationPermission.denied ||
-          perm == LocationPermission.deniedForever) {
-        _showMsg('Enable location permission');
-        return;
-      }
-      final pos = await Geolocator.getCurrentPosition();
-      await _ping(pos.latitude, pos.longitude, false);
-    } catch (_) {
-      _showMsg('GPS unavailable');
+    setState(() => _busy = true);
+    final loc = await LocationHelper.getCurrentPosition();
+    if (!mounted) return;
+    if (loc.position == null) {
+      setState(() => _busy = false);
+      final msg = loc.error ?? 'GPS unavailable';
+      setState(() => _toast = msg);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(msg),
+            action: (loc.openLocationSettings || loc.openAppSettings)
+                ? SnackBarAction(
+                    label: 'Settings',
+                    onPressed: () {
+                      if (loc.openLocationSettings) {
+                        Geolocator.openLocationSettings();
+                      } else {
+                        Geolocator.openAppSettings();
+                      }
+                    },
+                  )
+                : null,
+          ),
+        );
+      return;
     }
+    await _ping(loc.position!.latitude, loc.position!.longitude, false);
   }
 
   @override

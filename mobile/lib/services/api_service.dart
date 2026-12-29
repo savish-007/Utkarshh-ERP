@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -15,10 +17,11 @@ class ApiResult {
   ApiResult({required this.ok, required this.status, required this.data});
 }
 
-/// Central API + Auth state store connected to the StageTrack backend.
+/// Central API + Auth state store connected to the Utkarshh Abhinaya backend.
 class ApiService extends ChangeNotifier {
   static const _tokenKey = 'stagetrack_token';
   static const _urlKey = 'stagetrack_base_url';
+  static const _compiledUrl = String.fromEnvironment('API_BASE_URL');
 
   String _baseUrl = _defaultBaseUrl();
   String? _token;
@@ -31,20 +34,38 @@ class ApiService extends ChangeNotifier {
   bool get isLoggedIn => currentUser != null && _token != null;
 
   static String _defaultBaseUrl() {
-    // Override at release build time with:
-    // flutter build apk --release --dart-define=API_BASE_URL=https://your-app.onrender.com
-    const envUrl = String.fromEnvironment('API_BASE_URL');
-    if (envUrl.isNotEmpty) return envUrl;
+    if (_compiledUrl.isNotEmpty) {
+      return _compiledUrl.endsWith('/')
+          ? _compiledUrl.substring(0, _compiledUrl.length - 1)
+          : _compiledUrl;
+    }
     if (kIsWeb) return 'http://localhost:3000';
-    // Android emulator routes localhost to host machine via 10.0.2.2
     return defaultTargetPlatform == TargetPlatform.android
         ? 'http://10.0.2.2:3000'
         : 'http://localhost:3000';
   }
 
+  static bool _isLocalDevUrl(String url) =>
+      url.contains('10.0.2.2') ||
+      url.contains('localhost') ||
+      url.contains('127.0.0.1');
+
   Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
-    _baseUrl = prefs.getString(_urlKey) ?? _defaultBaseUrl();
+    final savedUrl = prefs.getString(_urlKey);
+
+    // If this APK was built with a live HTTPS API_BASE_URL, ignore stale local URLs
+    if (savedUrl != null &&
+        savedUrl.trim().isNotEmpty &&
+        !(_compiledUrl.isNotEmpty && _isLocalDevUrl(savedUrl))) {
+      _baseUrl = savedUrl.trim();
+    } else {
+      _baseUrl = _defaultBaseUrl();
+      if (savedUrl != null && _compiledUrl.isNotEmpty && _isLocalDevUrl(savedUrl)) {
+        await prefs.remove(_urlKey);
+      }
+    }
+
     _token = prefs.getString(_tokenKey);
     if (_token != null) {
       await refreshMe();
@@ -64,6 +85,7 @@ class ApiService extends ChangeNotifier {
 
   Map<String, String> _headers() => {
         'Content-Type': 'application/json',
+        'Accept': 'application/json',
         if (_token != null) 'Authorization': 'Bearer $_token',
       };
 
@@ -71,43 +93,73 @@ class ApiService extends ChangeNotifier {
     String method,
     String path, {
     Map<String, dynamic>? body,
+    bool allowRetry = true,
   }) async {
     try {
       final uri = Uri.parse('$_baseUrl$path');
+      const timeout = Duration(seconds: 30);
       late http.Response res;
+
       if (method == 'GET') {
-        res = await http
-            .get(uri, headers: _headers())
-            .timeout(const Duration(seconds: 12));
+        res = await http.get(uri, headers: _headers()).timeout(timeout);
       } else if (method == 'POST') {
         res = await http
             .post(uri, headers: _headers(), body: jsonEncode(body ?? {}))
-            .timeout(const Duration(seconds: 12));
+            .timeout(timeout);
       } else if (method == 'PUT') {
         res = await http
             .put(uri, headers: _headers(), body: jsonEncode(body ?? {}))
-            .timeout(const Duration(seconds: 12));
+            .timeout(timeout);
       } else {
         res = await http
             .patch(uri, headers: _headers(), body: jsonEncode(body ?? {}))
-            .timeout(const Duration(seconds: 12));
+            .timeout(timeout);
       }
 
       Map<String, dynamic> decoded = {};
       if (res.body.isNotEmpty) {
-        final raw = jsonDecode(res.body);
-        if (raw is Map<String, dynamic>) decoded = raw;
+        try {
+          final raw = jsonDecode(res.body);
+          if (raw is Map<String, dynamic>) decoded = raw;
+        } catch (_) {
+          decoded = {'error': 'Server returned status ${res.statusCode}'};
+        }
       }
+
       return ApiResult(
         ok: res.statusCode >= 200 && res.statusCode < 300,
         status: res.statusCode,
         data: decoded,
       );
-    } catch (_) {
+    } on TimeoutException {
+      if (method == 'GET' && allowRetry) {
+        return _send(method, path, body: body, allowRetry: false);
+      }
       return ApiResult(
         ok: false,
         status: 0,
-        data: {'error': 'Cannot reach server ($_baseUrl)'},
+        data: {'error': 'Server waking up or slow internet. Try again.'},
+      );
+    } on SocketException {
+      if (method == 'GET' && allowRetry) {
+        return _send(method, path, body: body, allowRetry: false);
+      }
+      return ApiResult(
+        ok: false,
+        status: 0,
+        data: {'error': 'No internet or cannot reach $_baseUrl'},
+      );
+    } on HandshakeException {
+      return ApiResult(
+        ok: false,
+        status: 0,
+        data: {'error': 'Secure connection failed. Check phone date/time.'},
+      );
+    } catch (e) {
+      return ApiResult(
+        ok: false,
+        status: 0,
+        data: {'error': 'Network error: ${e.runtimeType}'},
       );
     }
   }
@@ -298,7 +350,7 @@ class ApiService extends ChangeNotifier {
     return res;
   }
 
-  /// Helper to offset coordinates in meters for inside/outside geofence testing.
+  /// Helper to offset coordinates in meters for Head-only geofence simulation.
   static Map<String, double> offsetMeters(
     double lat,
     double lng,

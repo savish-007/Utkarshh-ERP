@@ -4,6 +4,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../config/app_theme.dart';
 import '../models/models.dart';
 import '../services/api_service.dart';
+import '../services/location_helper.dart';
 import '../widgets/role_badge.dart';
 
 class HeadScannerScreen extends StatefulWidget {
@@ -16,6 +17,7 @@ class HeadScannerScreen extends StatefulWidget {
 
 class _HeadScannerScreenState extends State<HeadScannerScreen> {
   final _tokenCtrl = TextEditingController();
+  MobileScannerController? _camCtrl;
   bool _cameraOn = false;
   bool _busy = false;
   String _gpsMode = 'MEMBER_LAST'; // MEMBER_LAST | LIVE | SIM_IN | SIM_OUT
@@ -33,8 +35,23 @@ class _HeadScannerScreenState extends State<HeadScannerScreen> {
 
   @override
   void dispose() {
+    _camCtrl?.dispose();
     _tokenCtrl.dispose();
     super.dispose();
+  }
+
+  void _toggleCamera() {
+    if (_cameraOn) {
+      _camCtrl?.dispose();
+      _camCtrl = null;
+      setState(() => _cameraOn = false);
+    } else {
+      _camCtrl = MobileScannerController(
+        detectionSpeed: DetectionSpeed.noDuplicates,
+        facing: CameraFacing.back,
+      );
+      setState(() => _cameraOn = true);
+    }
   }
 
   Future<void> _loadMembers() async {
@@ -68,12 +85,18 @@ class _HeadScannerScreenState extends State<HeadScannerScreen> {
       lat = p['lat'];
       lng = p['lng'];
     } else if (_gpsMode == 'LIVE') {
-      try {
-        final pos = await Geolocator.getCurrentPosition();
-        lat = pos.latitude;
-        lng = pos.longitude;
-      } catch (_) {
-        useLast = true;
+      final loc = await LocationHelper.getCurrentPosition();
+      if (loc.position != null) {
+        lat = loc.position!.latitude;
+        lng = loc.position!.longitude;
+      } else {
+        if (!mounted) return;
+        setState(() {
+          _busy = false;
+          _lastOk = false;
+          _lastResult = loc.error ?? 'GPS unavailable';
+        });
+        return;
       }
     }
 
@@ -209,16 +232,54 @@ class _HeadScannerScreenState extends State<HeadScannerScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          // Camera Preview
+          // Camera Preview with clean error handling
           Card(
             clipBehavior: Clip.antiAlias,
             child: Column(
               children: [
                 SizedBox(
-                  height: 220,
+                  height: 240,
                   width: double.infinity,
-                  child: _cameraOn
+                  child: (_cameraOn && _camCtrl != null)
                       ? MobileScanner(
+                          controller: _camCtrl!,
+                          errorBuilder: (context, error, _) {
+                            final denied = error.errorCode ==
+                                MobileScannerErrorCode.permissionDenied;
+                            return Container(
+                              color: AppColors.ink,
+                              padding: const EdgeInsets.all(20),
+                              alignment: Alignment.center,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.no_photography_rounded,
+                                      color: Colors.white70, size: 38),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    denied
+                                        ? 'Allow Camera permission in Settings'
+                                        : 'Camera error: ${error.errorCode.name}',
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  if (denied) ...[
+                                    const SizedBox(height: 8),
+                                    TextButton(
+                                      onPressed: Geolocator.openAppSettings,
+                                      child: const Text('Open Settings',
+                                          style: TextStyle(
+                                              color: AppColors.amber)),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            );
+                          },
                           onDetect: (capture) {
                             final now = DateTime.now();
                             if (now.difference(_lastScanAt).inMilliseconds <
@@ -253,8 +314,7 @@ class _HeadScannerScreenState extends State<HeadScannerScreen> {
                               borderRadius: BorderRadius.circular(12),
                             ),
                           ),
-                          onPressed: () =>
-                              setState(() => _cameraOn = !_cameraOn),
+                          onPressed: _toggleCamera,
                           icon: Icon(
                             _cameraOn
                                 ? Icons.videocam_off_rounded
