@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: utkarshh-abhinaya-api
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    autoDeploy: true
+    disk:
+      name: utkarshh-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        value: file:/data/prod.db
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: HEAD_EMAILS
+        sync: false
+        # Set your real Head email(s) in Render dashboard, comma-separated:
+        # e.g. president@college.edu,secretary@college.edu

@@ -1,0 +1,122 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  passwordHash  String
+  role          String    @default("MEMBER") // HEAD | MEMBER
+  department    String    @default("SET") // SET | PROPERTY | COSTUME | MAKEUP | INSTRUMENTS | SOCIAL_MEDIA | ALL
+  studentId     String    @unique
+  phone         String?
+  yearOfStudy   String?
+  bio           String?
+  qrToken       String    @unique
+  qrUpdatedAt   DateTime  @default(now())
+  lastLat       Float?
+  lastLng       Float?
+  lastDistanceM Float?
+  lastSeenAt    DateTime?
+  isInsideZone  Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  attendances     Attendance[]      @relation("MemberAttendances")
+  headCheckouts   Attendance[]      @relation("HeadCheckouts")
+  geofenceEvents  GeofenceEvent[]
+  createdSessions PracticeSession[] @relation("SessionCreator")
+
+  @@index([role, department])
+}
+
+model PracticeArea {
+  id                String   @id @default(cuid())
+  name              String
+  building          String
+  campus            String   @default("Main College Campus")
+  latitude          Float
+  longitude         Float
+  radiusMeters      Int      @default(75)
+  autoLogoutEnabled Boolean  @default(true)
+  graceSeconds      Int      @default(10)
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  sessions PracticeSession[]
+}
+
+model PracticeSession {
+  id             String       @id @default(cuid())
+  title          String
+  practiceAreaId String
+  practiceArea   PracticeArea @relation(fields: [practiceAreaId], references: [id], onDelete: Cascade)
+  createdById    String
+  createdBy      User         @relation("SessionCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  date           String
+  startTime      String
+  endTime        String?
+  status         String       @default("ACTIVE") // ACTIVE | COMPLETED
+  notes          String?
+  createdAt      DateTime     @default(now())
+  closedAt       DateTime?
+
+  attendances Attendance[]
+  events      GeofenceEvent[]
+
+  @@index([status, date])
+}
+
+model Attendance {
+  id               String          @id @default(cuid())
+  sessionId        String
+  session          PracticeSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  userId           String
+  user             User            @relation("MemberAttendances", fields: [userId], references: [id], onDelete: Cascade)
+  department       String
+  status           String          @default("CHECKED_IN") // CHECKED_IN | CHECKED_OUT | AUTO_LOGGED_OUT
+  checkInAt        DateTime        @default(now())
+  checkInLat       Float
+  checkInLng       Float
+  checkInDistanceM Float
+  checkInMethod    String          @default("QR_SCAN") // QR_SCAN | MANUAL_HEAD
+  checkOutAt       DateTime?
+  checkOutLat      Float?
+  checkOutLng      Float?
+  checkOutDistanceM Float?
+  checkOutReason   String? // EXITED_GEOFENCE | HEAD_MANUAL | SESSION_ENDED | MEMBER_SELF | QR_SCAN_OUT
+  checkedOutById   String?
+  checkedOutBy     User?           @relation("HeadCheckouts", fields: [checkedOutById], references: [id], onDelete: SetNull)
+  durationMins     Int?
+  notes            String?
+  updatedAt        DateTime        @updatedAt
+
+  @@index([sessionId, userId])
+  @@index([userId, status])
+  @@index([department, status])
+}
+
+model GeofenceEvent {
+  id             String           @id @default(cuid())
+  sessionId      String?
+  session        PracticeSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  userId         String
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventType      String // CHECK_IN | CHECK_OUT | AUTO_LOGOUT | REJECTED_OUTSIDE | PING_INSIDE | PING_OUTSIDE | QR_REGENERATED
+  latitude       Float?
+  longitude      Float?
+  distanceMeters Float?
+  isInside       Boolean          @default(false)
+  detail         String
+  createdAt      DateTime         @default(now())
+
+  @@index([userId, createdAt])
+  @@index([eventType, createdAt])
+}

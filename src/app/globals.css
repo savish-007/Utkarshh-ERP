@@ -1,0 +1,55 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+:root {
+  --bg-canvas: #f7f6f2;
+  --bg-surface: #ffffff;
+  --border-subtle: #e5e1d8;
+  --text-ink: #16161b;
+  --text-muted: #5c5b63;
+  --brand-crimson: #b42318;
+  --brand-amber: #b45309;
+  --brand-charcoal: #16161b;
+  --font-sans: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "Consolas", ui-monospace, SFMono-Regular, monospace;
+}
+
+@theme inline {
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-ink);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Leaflet map container polish inside rounded ERP cards */
+.leaflet-container {
+  font-family: inherit;
+  background: #efede7;
+  z-index: 1;
+}
+
+/* Print styles for QR Member Badge & Reports */
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only-card {
+    box-shadow: none !important;
+    border: 2px solid #16161b !important;
+    margin: 0 auto !important;
+  }
+}
