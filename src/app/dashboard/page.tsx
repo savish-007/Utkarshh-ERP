@@ -28,7 +28,6 @@ import {
   formatCheckoutReason,
   formatDuration,
 } from "@/lib/departments";
-import { offsetCoordinate } from "@/lib/geofence";
 import type { MapMemberPin } from "@/components/GeofenceMap";
 
 const GeofenceMap = dynamic(
@@ -662,28 +661,6 @@ export default function DashboardPage() {
         classes: "bg-stone-100 text-stone-700 border-stone-200",
       };
 
-  const simulateInside = () => {
-    if (!data.activeArea) return;
-    const p = offsetCoordinate(
-      data.activeArea.latitude,
-      data.activeArea.longitude,
-      14,
-      -10
-    );
-    sendLocationPing(p.lat, p.lng, true);
-  };
-
-  const simulateOutside = () => {
-    if (!data.activeArea) return;
-    const p = offsetCoordinate(
-      data.activeArea.latitude,
-      data.activeArea.longitude,
-      data.activeArea.radiusMeters + 65,
-      40
-    );
-    sendLocationPing(p.lat, p.lng, true);
-  };
-
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       {toast && (
@@ -793,30 +770,14 @@ export default function DashboardPage() {
           </span>
         </div>
 
-        <div className="grid grid-cols-3 gap-2">
-          <button
-            onClick={handleRealGpsPing}
-            disabled={busy}
-            className="flex min-h-[42px] items-center justify-center gap-1 rounded-xl bg-[#16161b] px-2 text-xs font-semibold text-white cursor-pointer"
-          >
-            <Navigation className="h-3.5 w-3.5 text-amber-400" />
-            GPS
-          </button>
-          <button
-            onClick={simulateInside}
-            disabled={busy || !data.activeArea}
-            className="flex min-h-[42px] items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 px-2 text-xs font-semibold text-emerald-800 cursor-pointer"
-          >
-            Test In
-          </button>
-          <button
-            onClick={simulateOutside}
-            disabled={busy || !data.activeArea}
-            className="flex min-h-[42px] items-center justify-center rounded-xl border border-red-200 bg-red-50 px-2 text-xs font-semibold text-red-800 cursor-pointer"
-          >
-            Test Out
-          </button>
-        </div>
+        <button
+          onClick={handleRealGpsPing}
+          disabled={busy}
+          className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#16161b] px-4 text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
+        >
+          <Navigation className="h-4 w-4 text-amber-400" />
+          Check GPS
+        </button>
       </div>
 
       {/* Recent Sessions */}

@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const lat = Number(body.lat);
     const lng = Number(body.lng);
-    const isSimulated = Boolean(body.isSimulated);
+    const isSimulated = current.role === "HEAD" ? Boolean(body.isSimulated) : false;
 
     if (!isValidCoordinate(lat, lng)) {
       return NextResponse.json(

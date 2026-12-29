@@ -313,77 +313,25 @@ class _MemberHomeScreenState extends State<MemberHomeScreen> {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: FilledButton.icon(
-                            style: FilledButton.styleFrom(
-                              backgroundColor: AppColors.ink,
-                              padding: const EdgeInsets.symmetric(vertical: 11),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            onPressed: _busy ? null : _sendRealGps,
-                            icon: const Icon(Icons.my_location_rounded,
-                                size: 15, color: AppColors.amber),
-                            label: const Text('GPS',
-                                style: TextStyle(fontSize: 12)),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.ink,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: OutlinedButton(
-                            style: OutlinedButton.styleFrom(
-                              backgroundColor: AppColors.greenBg,
-                              foregroundColor: AppColors.green,
-                              side: const BorderSide(color: Color(0xFFA7F3D0)),
-                              padding: const EdgeInsets.symmetric(vertical: 11),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            onPressed: _busy || area == null
-                                ? null
-                                : () {
-                                    final p = ApiService.offsetMeters(
-                                        area.latitude, area.longitude, 14, -10);
-                                    _ping(p['lat']!, p['lng']!, true);
-                                  },
-                            child: const Text('Test In',
-                                style: TextStyle(
-                                    fontSize: 12, fontWeight: FontWeight.w700)),
-                          ),
+                        onPressed: _busy ? null : _sendRealGps,
+                        icon: const Icon(Icons.my_location_rounded,
+                            size: 16, color: AppColors.amber),
+                        label: const Text(
+                          'Check GPS',
+                          style: TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.w700),
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: OutlinedButton(
-                            style: OutlinedButton.styleFrom(
-                              backgroundColor: AppColors.redBg,
-                              foregroundColor: AppColors.red,
-                              side: const BorderSide(color: Color(0xFFFECACA)),
-                              padding: const EdgeInsets.symmetric(vertical: 11),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            onPressed: _busy || area == null
-                                ? null
-                                : () {
-                                    final p = ApiService.offsetMeters(
-                                      area.latitude,
-                                      area.longitude,
-                                      area.radiusMeters + 65,
-                                      40,
-                                    );
-                                    _ping(p['lat']!, p['lng']!, true);
-                                  },
-                            child: const Text('Test Out',
-                                style: TextStyle(
-                                    fontSize: 12, fontWeight: FontWeight.w700)),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ],
                 ),
