@@ -18,7 +18,7 @@ class RoleBadge extends StatelessWidget {
     final meta = getDepartmentMeta(department);
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: compact ? 8 : 10,
+        horizontal: compact ? 8 : 11,
         vertical: compact ? 3 : 5,
       ),
       decoration: BoxDecoration(
@@ -30,15 +30,16 @@ class RoleBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (showIcon) ...[
-            Icon(meta.icon, size: compact ? 12 : 14, color: meta.color),
+            Icon(meta.icon, size: compact ? 11.5 : 13.5, color: meta.color),
             const SizedBox(width: 4),
           ],
           Text(
             meta.label,
             style: TextStyle(
               color: meta.color,
-              fontSize: compact ? 10.5 : 12,
+              fontSize: compact ? 10 : 11.5,
               fontWeight: FontWeight.w700,
+              letterSpacing: 0.1,
             ),
           ),
         ],

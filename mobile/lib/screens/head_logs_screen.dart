@@ -5,6 +5,7 @@ import '../config/departments.dart';
 import '../models/models.dart';
 import '../services/api_service.dart';
 import '../widgets/role_badge.dart';
+import '../widgets/stage_widgets.dart';
 
 class HeadLogsScreen extends StatefulWidget {
   final ApiService api;
@@ -15,7 +16,7 @@ class HeadLogsScreen extends StatefulWidget {
 }
 
 class _HeadLogsScreenState extends State<HeadLogsScreen> {
-  String _tab = 'LEDGER'; // LEDGER | AUDIT
+  String _tab = 'LEDGER';
   List<dynamic> _records = [];
   List<FeedEvent> _events = [];
   bool _loading = true;
@@ -46,117 +47,246 @@ class _HeadLogsScreenState extends State<HeadLogsScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Logs')),
       body: RefreshIndicator(
+        color: AppColors.crimson,
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
           children: [
-            SegmentedButton<String>(
-              segments: [
-                ButtonSegment(
-                  value: 'LEDGER',
-                  label: Text('Attendance (${_records.length})'),
-                ),
-                ButtonSegment(
-                  value: 'AUDIT',
-                  label: Text('Audit (${_events.length})'),
-                ),
-              ],
-              selected: {_tab},
-              onSelectionChanged: (s) => setState(() => _tab = s.first),
+            // Clean Segmented Switch
+            Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _SegTab(
+                      label: 'Attendance (${_records.length})',
+                      active: _tab == 'LEDGER',
+                      onTap: () => setState(() => _tab = 'LEDGER'),
+                    ),
+                  ),
+                  Expanded(
+                    child: _SegTab(
+                      label: 'Audit (${_events.length})',
+                      active: _tab == 'AUDIT',
+                      onTap: () => setState(() => _tab = 'AUDIT'),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             if (_loading)
               const Center(
                 child: Padding(
                   padding: EdgeInsets.all(24),
-                  child: CircularProgressIndicator(),
+                  child: CircularProgressIndicator(color: AppColors.crimson),
                 ),
               )
             else if (_tab == 'LEDGER')
-              ..._records.take(40).map((raw) {
-                final r = raw as Map<String, dynamic>;
-                final u = r['user'] as Map<String, dynamic>? ?? {};
-                final s = r['session'] as Map<String, dynamic>? ?? {};
-                final st = r['status']?.toString() ?? '';
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Card(
-                    child: ListTile(
-                      title: Text(
-                        u['name']?.toString() ?? 'Member',
-                        style: const TextStyle(
-                            fontSize: 13.5, fontWeight: FontWeight.w700),
+              _records.isEmpty
+                  ? const StageCard(
+                      child: StageEmpty(
+                        icon: Icons.receipt_long_outlined,
+                        label: 'No records',
                       ),
-                      subtitle: Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Wrap(
-                          spacing: 6,
-                          runSpacing: 4,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            RoleBadge(
-                              department: r['department']?.toString() ?? 'SET',
-                              compact: true,
+                    )
+                  : Column(
+                      children: _records.take(40).map((raw) {
+                        final r = raw as Map<String, dynamic>;
+                        final u = r['user'] as Map<String, dynamic>? ?? {};
+                        final s = r['session'] as Map<String, dynamic>? ?? {};
+                        final st = r['status']?.toString() ?? '';
+                        final barColor = st == 'CHECKED_IN'
+                            ? AppColors.green
+                            : st == 'AUTO_LOGGED_OUT'
+                                ? AppColors.red
+                                : AppColors.hint;
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 9),
+                          child: StageCard(
+                            radius: 18,
+                            child: IntrinsicHeight(
+                              child: Row(
+                                children: [
+                                  Container(width: 4, color: barColor),
+                                  Expanded(
+                                    child: Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                          12, 11, 12, 11),
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  u['name']?.toString() ??
+                                                      'Member',
+                                                  style: const TextStyle(
+                                                    fontSize: 13.5,
+                                                    fontWeight: FontWeight.w800,
+                                                    color: AppColors.ink,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 4),
+                                                Wrap(
+                                                  spacing: 6,
+                                                  runSpacing: 4,
+                                                  crossAxisAlignment:
+                                                      WrapCrossAlignment.center,
+                                                  children: [
+                                                    RoleBadge(
+                                                      department:
+                                                          r['department']
+                                                                  ?.toString() ??
+                                                              'SET',
+                                                      compact: true,
+                                                    ),
+                                                    Text(
+                                                      '${s['date'] ?? ''} · ${formatDuration((r['durationMins'] as num?)?.toInt())}',
+                                                      style: const TextStyle(
+                                                        fontSize: 11,
+                                                        color: AppColors.muted,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          StatusPill(status: st),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                            Text(
-                              '${s['date'] ?? ''} · ${formatDuration((r['durationMins'] as num?)?.toInt())}',
-                              style: const TextStyle(
-                                  fontSize: 11, color: AppColors.muted),
+                          ),
+                        );
+                      }).toList(),
+                    )
+            else if (_events.isEmpty)
+              const StageCard(
+                child: StageEmpty(
+                  icon: Icons.history_rounded,
+                  label: 'No events',
+                ),
+              )
+            else
+              Column(
+                children: _events.take(40).map((e) {
+                  final isBad = e.eventType == 'AUTO_LOGOUT' ||
+                      e.eventType == 'REJECTED_OUTSIDE';
+                  final isOk = e.eventType == 'CHECK_IN';
+                  final barColor = isBad
+                      ? AppColors.red
+                      : isOk
+                          ? AppColors.green
+                          : AppColors.hint;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 9),
+                    child: StageCard(
+                      radius: 18,
+                      child: IntrinsicHeight(
+                        child: Row(
+                          children: [
+                            Container(width: 4, color: barColor),
+                            Expanded(
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          e.userName,
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w800,
+                                            color: AppColors.ink,
+                                          ),
+                                        ),
+                                        Text(
+                                          fmt.format(e.createdAt),
+                                          style: const TextStyle(
+                                            fontSize: 10,
+                                            fontFamily: 'monospace',
+                                            color: AppColors.hint,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      '${e.eventType} · ${e.detail}',
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: isBad
+                                            ? AppColors.red
+                                            : AppColors.muted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
                           ],
                         ),
                       ),
-                      trailing: Text(
-                        formatStatusLabel(st),
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          color: st == 'CHECKED_IN'
-                              ? AppColors.green
-                              : st == 'AUTO_LOGGED_OUT'
-                                  ? AppColors.red
-                                  : AppColors.muted,
-                        ),
-                      ),
                     ),
-                  ),
-                );
-              })
-            else
-              ..._events.take(40).map((e) {
-                final isBad = e.eventType == 'AUTO_LOGOUT' ||
-                    e.eventType == 'REJECTED_OUTSIDE';
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Card(
-                    child: ListTile(
-                      title: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(e.userName,
-                              style: const TextStyle(
-                                  fontSize: 13, fontWeight: FontWeight.w700)),
-                          Text(fmt.format(e.createdAt),
-                              style: const TextStyle(
-                                  fontSize: 10,
-                                  fontFamily: 'monospace',
-                                  color: AppColors.muted)),
-                        ],
-                      ),
-                      subtitle: Text(
-                        '${e.eventType} · ${e.detail}',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: isBad ? AppColors.red : AppColors.muted,
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              }),
+                  );
+                }).toList(),
+              ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SegTab extends StatelessWidget {
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  const _SegTab({
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: active ? AppColors.ink : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: active ? Colors.white : AppColors.muted,
+          ),
         ),
       ),
     );

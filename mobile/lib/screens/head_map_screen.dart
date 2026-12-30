@@ -7,6 +7,7 @@ import '../models/models.dart';
 import '../services/api_service.dart';
 import '../services/location_helper.dart';
 import '../widgets/role_badge.dart';
+import '../widgets/stage_widgets.dart';
 
 class HeadMapScreen extends StatefulWidget {
   final ApiService api;
@@ -71,35 +72,32 @@ class _HeadMapScreenState extends State<HeadMapScreen> {
     setState(() {});
   }
 
-  void _msg(String text) {
+  void _msg(String text, {SnackBarAction? action}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text)));
+      ..showSnackBar(SnackBar(content: Text(text), action: action));
   }
 
   Future<void> _pinMyGps() async {
     final loc = await LocationHelper.getCurrentPosition();
     if (!mounted) return;
     if (loc.position == null) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(loc.error ?? 'GPS unavailable'),
-            action: (loc.openLocationSettings || loc.openAppSettings)
-                ? SnackBarAction(
-                    label: 'Settings',
-                    onPressed: () {
-                      if (loc.openLocationSettings) {
-                        Geolocator.openLocationSettings();
-                      } else {
-                        Geolocator.openAppSettings();
-                      }
-                    },
-                  )
-                : null,
-          ),
-        );
+      _msg(
+        loc.error ?? 'GPS unavailable',
+        action: (loc.openLocationSettings || loc.openAppSettings)
+            ? SnackBarAction(
+                label: 'Settings',
+                textColor: AppColors.brass,
+                onPressed: () {
+                  if (loc.openLocationSettings) {
+                    Geolocator.openLocationSettings();
+                  } else {
+                    Geolocator.openAppSettings();
+                  }
+                },
+              )
+            : null,
+      );
       return;
     }
     setState(() {
@@ -150,222 +148,276 @@ class _HeadMapScreenState extends State<HeadMapScreen> {
     final center = LatLng(_lat, _lng);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Area Map'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.my_location_rounded,
-                color: AppColors.crimson),
-            onPressed: _pinMyGps,
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Area Map')),
       body: ListView(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
         children: [
-          // Interactive OpenStreetMap
-          Card(
-            clipBehavior: Clip.antiAlias,
+          StageCard(
+            radius: 24,
             child: SizedBox(
               height: 290,
-              child: FlutterMap(
-                mapController: _mapCtrl,
-                options: MapOptions(
-                  initialCenter: center,
-                  initialZoom: 17,
-                  onTap: (_, latLng) {
-                    setState(() {
-                      _lat = double.parse(latLng.latitude.toStringAsFixed(6));
-                      _lng = double.parse(latLng.longitude.toStringAsFixed(6));
-                    });
-                  },
-                ),
+              child: Stack(
                 children: [
-                  TileLayer(
-                    urlTemplate:
-                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                    userAgentPackageName: 'edu.college.stagetrack',
-                  ),
-                  CircleLayer(
-                    circles: [
-                      CircleMarker(
-                        point: center,
-                        radius: _radius,
-                        useRadiusInMeter: true,
-                        color: AppColors.crimson.withValues(alpha: 0.14),
-                        borderColor: AppColors.crimson,
-                        borderStrokeWidth: 2.5,
+                  FlutterMap(
+                    mapController: _mapCtrl,
+                    options: MapOptions(
+                      initialCenter: center,
+                      initialZoom: 17,
+                      onTap: (_, latLng) {
+                        setState(() {
+                          _lat =
+                              double.parse(latLng.latitude.toStringAsFixed(6));
+                          _lng =
+                              double.parse(latLng.longitude.toStringAsFixed(6));
+                        });
+                      },
+                    ),
+                    children: [
+                      TileLayer(
+                        urlTemplate:
+                            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                        userAgentPackageName: 'edu.college.stagetrack',
                       ),
-                    ],
-                  ),
-                  MarkerLayer(
-                    markers: [
-                      Marker(
-                        point: center,
-                        width: 22,
-                        height: 22,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: AppColors.ink,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 3),
+                      CircleLayer(
+                        circles: [
+                          CircleMarker(
+                            point: center,
+                            radius: _radius,
+                            useRadiusInMeter: true,
+                            color: AppColors.crimson.withValues(alpha: 0.14),
+                            borderColor: AppColors.crimson,
+                            borderStrokeWidth: 2.5,
                           ),
-                        ),
+                        ],
                       ),
-                      ..._members
-                          .where((m) =>
-                              m.user.lastLat != null && m.user.lastLng != null)
-                          .map((m) {
-                        final isIn = m.currentStatus == 'CHECKED_IN';
-                        final col = isIn
-                            ? AppColors.green
-                            : (!m.user.isInsideZone
-                                ? AppColors.red
-                                : Colors.blueGrey);
-                        return Marker(
-                          point: LatLng(m.user.lastLat!, m.user.lastLng!),
-                          width: 14,
-                          height: 14,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: col,
-                              shape: BoxShape.circle,
-                              border:
-                                  Border.all(color: Colors.white, width: 2),
+                      MarkerLayer(
+                        markers: [
+                          Marker(
+                            point: center,
+                            width: 22,
+                            height: 22,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: AppColors.ink,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                    color: AppColors.brass, width: 3),
+                              ),
                             ),
                           ),
-                        );
-                      }),
+                          ..._members
+                              .where((m) =>
+                                  m.user.lastLat != null &&
+                                  m.user.lastLng != null)
+                              .map((m) {
+                            final isIn = m.currentStatus == 'CHECKED_IN';
+                            final col = isIn
+                                ? AppColors.green
+                                : (!m.user.isInsideZone
+                                    ? AppColors.red
+                                    : Colors.blueGrey);
+                            return Marker(
+                              point: LatLng(m.user.lastLat!, m.user.lastLng!),
+                              width: 14,
+                              height: 14,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: col,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                      color: Colors.white, width: 2),
+                                ),
+                              ),
+                            );
+                          }),
+                        ],
+                      ),
                     ],
+                  ),
+                  // Floating Radius Chip
+                  Positioned(
+                    left: 12,
+                    top: 12,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: AppColors.ink.withValues(alpha: 0.9),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '${_radius.round()}m zone',
+                        style: const TextStyle(
+                          color: AppColors.brassLight,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                  // Floating Pin GPS Button
+                  Positioned(
+                    right: 12,
+                    bottom: 12,
+                    child: FloatingActionButton.small(
+                      heroTag: 'pin_gps_fab',
+                      backgroundColor: AppColors.ink,
+                      foregroundColor: AppColors.brass,
+                      onPressed: _pinMyGps,
+                      child: const Icon(Icons.my_location_rounded, size: 19),
+                    ),
                   ),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 12),
-          // Zone Controls
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                children: [
-                  TextField(
-                    controller: _nameCtrl,
-                    decoration: const InputDecoration(labelText: 'Area Name'),
+          const SizedBox(height: 14),
+          StageCard(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                TextField(
+                  controller: _nameCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Area Name',
+                    prefixIcon: Icon(Icons.place_outlined, size: 20),
                   ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: _buildingCtrl,
-                    decoration: const InputDecoration(labelText: 'Building'),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _buildingCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Building',
+                    prefixIcon: Icon(Icons.apartment_rounded, size: 20),
                   ),
-                  const SizedBox(height: 10),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text('Radius',
-                          style: TextStyle(
-                              fontSize: 12, fontWeight: FontWeight.w700)),
-                      Text('${_radius.round()}m',
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('Radius',
+                        style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.muted)),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 9, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: AppColors.crimsonBg,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text('${_radius.round()}m',
                           style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w800,
                               color: AppColors.crimson)),
-                    ],
-                  ),
-                  Slider(
-                    value: _radius.clamp(20, 500),
-                    min: 20,
-                    max: 500,
-                    divisions: 48,
-                    activeColor: AppColors.crimson,
-                    onChanged: (v) => setState(() => _radius = v),
-                  ),
-                  SwitchListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Auto-Logout on Exit',
-                        style: TextStyle(
-                            fontSize: 13, fontWeight: FontWeight.w700)),
-                    value: _autoLogout,
-                    onChanged: (v) => setState(() => _autoLogout = v),
-                  ),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 46,
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.crimson,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      onPressed: _saving ? null : _save,
-                      child: Text(_saving ? 'Saving...' : 'Save Area'),
                     ),
+                  ],
+                ),
+                Slider(
+                  value: _radius.clamp(20, 500),
+                  min: 20,
+                  max: 500,
+                  divisions: 48,
+                  activeColor: AppColors.crimson,
+                  inactiveColor: AppColors.border,
+                  onChanged: (v) => setState(() => _radius = v),
+                ),
+                SwitchListTile(
+                  dense: true,
+                  activeThumbColor: AppColors.crimson,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Auto-Logout on Exit',
+                      style: TextStyle(
+                          fontSize: 13, fontWeight: FontWeight.w700)),
+                  value: _autoLogout,
+                  onChanged: (v) => setState(() => _autoLogout = v),
+                ),
+                const SizedBox(height: 6),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.crimson,
+                      foregroundColor: Colors.white,
+                    ),
+                    onPressed: _saving ? null : _save,
+                    icon: const Icon(Icons.save_rounded, size: 18),
+                    label: Text(_saving ? 'Saving...' : 'Save Area'),
                   ),
-                ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+            child: Text(
+              'LIVE ZONE',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.4,
+                color: AppColors.muted,
               ),
             ),
           ),
-          const SizedBox(height: 12),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-            child: Text('Live Zone',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
-          ),
           ..._members.map((m) => Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(m.user.name,
-                                  style: const TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700)),
-                              const SizedBox(height: 3),
-                              Wrap(
-                                spacing: 6,
-                                children: [
-                                  RoleBadge(
-                                      department: m.user.department,
-                                      compact: true),
-                                  Text(
-                                    '${m.user.lastDistanceM ?? '—'}m',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                      color: m.user.isInsideZone
-                                          ? AppColors.green
-                                          : AppColors.red,
-                                    ),
+                padding: const EdgeInsets.only(bottom: 9),
+                child: StageCard(
+                  radius: 18,
+                  padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+                  child: Row(
+                    children: [
+                      StageAvatar(name: m.user.name, size: 38),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(m.user.name,
+                                style: const TextStyle(
+                                    fontSize: 13, fontWeight: FontWeight.w800)),
+                            const SizedBox(height: 3),
+                            Wrap(
+                              spacing: 6,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                RoleBadge(
+                                    department: m.user.department,
+                                    compact: true),
+                                Text(
+                                  '${m.user.lastDistanceM ?? '—'}m',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: m.user.isInsideZone
+                                        ? AppColors.green
+                                        : AppColors.red,
                                   ),
-                                ],
-                              ),
-                            ],
-                          ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
-                        TextButton(
-                          onPressed: () => _moveMember(m, false),
-                          child: const Text('In',
-                              style: TextStyle(
-                                  color: AppColors.green,
-                                  fontWeight: FontWeight.w800)),
-                        ),
-                        TextButton(
-                          onPressed: () => _moveMember(m, true),
-                          child: const Text('Out',
-                              style: TextStyle(
-                                  color: AppColors.red,
-                                  fontWeight: FontWeight.w800)),
-                        ),
-                      ],
-                    ),
+                      ),
+                      TextButton(
+                        onPressed: () => _moveMember(m, false),
+                        child: const Text('In',
+                            style: TextStyle(
+                                color: AppColors.green,
+                                fontWeight: FontWeight.w800)),
+                      ),
+                      TextButton(
+                        onPressed: () => _moveMember(m, true),
+                        child: const Text('Out',
+                            style: TextStyle(
+                                color: AppColors.red,
+                                fontWeight: FontWeight.w800)),
+                      ),
+                    ],
                   ),
                 ),
               )),

@@ -6,6 +6,7 @@ import '../models/models.dart';
 import '../services/api_service.dart';
 import '../services/location_helper.dart';
 import '../widgets/role_badge.dart';
+import '../widgets/stage_widgets.dart';
 
 class HeadScannerScreen extends StatefulWidget {
   final ApiService api;
@@ -20,8 +21,8 @@ class _HeadScannerScreenState extends State<HeadScannerScreen> {
   MobileScannerController? _camCtrl;
   bool _cameraOn = false;
   bool _busy = false;
-  String _gpsMode = 'MEMBER_LAST'; // MEMBER_LAST | LIVE | SIM_IN | SIM_OUT
-  String _scanMode = 'AUTO'; // AUTO | CHECK_IN | CHECK_OUT
+  String _gpsMode = 'MEMBER_LAST';
+  String _scanMode = 'AUTO';
   List<MemberListItem> _members = [];
   String? _lastResult;
   bool _lastOk = true;
@@ -142,31 +143,47 @@ class _HeadScannerScreenState extends State<HeadScannerScreen> {
         actions: [
           if (area != null)
             Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: Chip(
-                label: Text('${area.radiusMeters}m',
-                    style: const TextStyle(
-                        fontSize: 11, fontWeight: FontWeight.w700)),
-                visualDensity: VisualDensity.compact,
-                side: const BorderSide(color: AppColors.border),
+              padding: const EdgeInsets.only(right: 14),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.location_on_rounded,
+                        size: 13, color: AppColors.crimson),
+                    const SizedBox(width: 4),
+                    Text(
+                      '${area.radiusMeters}m',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
         children: [
           if (_lastResult != null) ...[
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(13),
               margin: const EdgeInsets.only(bottom: 12),
               decoration: BoxDecoration(
                 color: _lastOk ? AppColors.greenBg : AppColors.redBg,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: _lastOk
-                      ? const Color(0xFFA7F3D0)
-                      : const Color(0xFFFECACA),
+                  color: _lastOk ? AppColors.greenBorder : AppColors.redBorder,
                 ),
               ),
               child: Row(
@@ -175,12 +192,12 @@ class _HeadScannerScreenState extends State<HeadScannerScreen> {
                     _lastOk ? Icons.check_circle_rounded : Icons.cancel_rounded,
                     color: _lastOk ? AppColors.green : AppColors.red,
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 9),
                   Expanded(
                     child: Text(
                       _lastResult!,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 12.5,
                         fontWeight: FontWeight.w700,
                         color: _lastOk ? AppColors.green : AppColors.red,
                       ),
@@ -191,72 +208,72 @@ class _HeadScannerScreenState extends State<HeadScannerScreen> {
             ),
           ],
           // Mode Controls
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: DropdownButtonFormField<String>(
-                      initialValue: _scanMode,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Mode',
-                        contentPadding:
-                            EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                      ),
-                      items: const [
-                        DropdownMenuItem(value: 'AUTO', child: Text('Auto')),
-                        DropdownMenuItem(
-                            value: 'CHECK_IN', child: Text('Check In')),
-                        DropdownMenuItem(
-                            value: 'CHECK_OUT', child: Text('Log Out')),
-                      ],
-                      onChanged: (v) {
-                        if (v != null) setState(() => _scanMode = v);
-                      },
+          StageCard(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: DropdownButtonFormField<String>(
+                    initialValue: _scanMode,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Mode',
+                      contentPadding:
+                          EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     ),
+                    items: const [
+                      DropdownMenuItem(value: 'AUTO', child: Text('Auto')),
+                      DropdownMenuItem(
+                          value: 'CHECK_IN', child: Text('Check In')),
+                      DropdownMenuItem(
+                          value: 'CHECK_OUT', child: Text('Log Out')),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) setState(() => _scanMode = v);
+                    },
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: DropdownButtonFormField<String>(
-                      initialValue: _gpsMode,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'GPS Check',
-                        contentPadding:
-                            EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                      ),
-                      items: const [
-                        DropdownMenuItem(
-                            value: 'MEMBER_LAST', child: Text('Member GPS')),
-                        DropdownMenuItem(
-                            value: 'LIVE', child: Text('My GPS')),
-                        DropdownMenuItem(
-                            value: 'SIM_IN', child: Text('Test Inside')),
-                        DropdownMenuItem(
-                            value: 'SIM_OUT', child: Text('Test Outside')),
-                      ],
-                      onChanged: (v) {
-                        if (v != null) setState(() => _gpsMode = v);
-                      },
+                ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: DropdownButtonFormField<String>(
+                    initialValue: _gpsMode,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'GPS Check',
+                      contentPadding:
+                          EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     ),
+                    items: const [
+                      DropdownMenuItem(
+                          value: 'MEMBER_LAST', child: Text('Member GPS')),
+                      DropdownMenuItem(value: 'LIVE', child: Text('My GPS')),
+                      DropdownMenuItem(
+                          value: 'SIM_IN', child: Text('Test Inside')),
+                      DropdownMenuItem(
+                          value: 'SIM_OUT', child: Text('Test Outside')),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) setState(() => _gpsMode = v);
+                    },
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 12),
-          // Camera Preview with clean error handling
-          Card(
-            clipBehavior: Clip.antiAlias,
+          // Camera Viewfinder Card with Corner Reticle
+          StageCard(
+            radius: 24,
             child: Column(
               children: [
                 SizedBox(
-                  height: 240,
+                  height: 245,
                   width: double.infinity,
-                  child: (_cameraOn && _camCtrl != null)
-                      ? MobileScanner(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (_cameraOn && _camCtrl != null)
+                        MobileScanner(
                           controller: _camCtrl!,
                           errorBuilder: (context, error) {
                             final denied = error.errorCode ==
@@ -299,7 +316,7 @@ class _HeadScannerScreenState extends State<HeadScannerScreen> {
                                           onPressed: Geolocator.openAppSettings,
                                           child: const Text('Open Settings',
                                               style: TextStyle(
-                                                  color: AppColors.amber)),
+                                                  color: AppColors.brass)),
                                         ),
                                     ],
                                   ),
@@ -321,37 +338,56 @@ class _HeadScannerScreenState extends State<HeadScannerScreen> {
                             }
                           },
                         )
-                      : Container(
-                          color: AppColors.ink,
-                          alignment: Alignment.center,
-                          child: const Icon(Icons.qr_code_scanner_rounded,
-                              color: Colors.white38, size: 64),
-                        ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(10),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: FilledButton.icon(
-                          style: FilledButton.styleFrom(
-                            backgroundColor:
-                                _cameraOn ? AppColors.red : AppColors.ink,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                      else
+                        Container(
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [AppColors.ink, AppColors.inkSoft],
                             ),
                           ),
-                          onPressed: _toggleCamera,
-                          icon: Icon(
-                            _cameraOn
-                                ? Icons.videocam_off_rounded
-                                : Icons.videocam_rounded,
-                            size: 18,
+                          alignment: Alignment.center,
+                          child: const Icon(Icons.qr_code_scanner_rounded,
+                              color: Colors.white24, size: 70),
+                        ),
+                      // Subtle brass reticle corners
+                      Center(
+                        child: IgnorePointer(
+                          child: CustomPaint(
+                            size: const Size(156, 156),
+                            painter: _ReticlePainter(
+                              color: _cameraOn
+                                  ? AppColors.brass
+                                  : Colors.white30,
+                            ),
                           ),
-                          label: Text(_cameraOn ? 'Stop Camera' : 'Open Camera'),
                         ),
                       ),
                     ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 46,
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor:
+                            _cameraOn ? AppColors.red : AppColors.ink,
+                        foregroundColor: Colors.white,
+                      ),
+                      onPressed: _toggleCamera,
+                      icon: Icon(
+                        _cameraOn
+                            ? Icons.videocam_off_rounded
+                            : Icons.videocam_rounded,
+                        size: 18,
+                        color: _cameraOn ? Colors.white : AppColors.brass,
+                      ),
+                      label: Text(_cameraOn ? 'Stop Camera' : 'Open Camera'),
+                    ),
                   ),
                 ),
               ],
@@ -366,78 +402,99 @@ class _HeadScannerScreenState extends State<HeadScannerScreen> {
                   controller: _tokenCtrl,
                   decoration: const InputDecoration(
                     hintText: 'Token or Student ID',
+                    prefixIcon: Icon(Icons.qr_code_2_rounded, size: 20),
                   ),
                 ),
               ),
               const SizedBox(width: 8),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.crimson,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+              SizedBox(
+                height: 52,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.crimson,
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
                   ),
+                  onPressed: _busy ? null : () => _processQr(_tokenCtrl.text),
+                  child: const Text('Scan'),
                 ),
-                onPressed: _busy ? null : () => _processQr(_tokenCtrl.text),
-                child: const Text('Scan'),
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 18),
           const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+            padding: EdgeInsets.symmetric(horizontal: 4, vertical: 6),
             child: Text(
-              'Quick Scan',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+              'QUICK SCAN',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.4,
+                color: AppColors.muted,
+              ),
             ),
           ),
           ..._members.map((m) {
             final isIn = m.currentStatus == 'CHECKED_IN';
             return Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Card(
-                child: ListTile(
-                  title: Text(
-                    m.user.name,
-                    style: const TextStyle(
-                        fontSize: 13.5, fontWeight: FontWeight.w700),
-                  ),
-                  subtitle: Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Wrap(
-                      spacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        RoleBadge(department: m.user.department, compact: true),
-                        Text(
-                          '${m.user.isInsideZone ? 'In' : 'Out'} · ${m.user.lastDistanceM ?? '—'}m',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: m.user.isInsideZone
-                                ? AppColors.green
-                                : AppColors.red,
+              padding: const EdgeInsets.only(bottom: 9),
+              child: StageCard(
+                radius: 18,
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                child: Row(
+                  children: [
+                    StageAvatar(name: m.user.name, size: 40),
+                    const SizedBox(width: 11),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            m.user.name,
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.ink,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  trailing: FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor:
-                          isIn ? const Color(0xFFB45309) : AppColors.ink,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                          const SizedBox(height: 4),
+                          Wrap(
+                            spacing: 6,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              RoleBadge(
+                                  department: m.user.department, compact: true),
+                              Text(
+                                '${m.user.isInsideZone ? 'In' : 'Out'} · ${m.user.lastDistanceM ?? '—'}m',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: m.user.isInsideZone
+                                      ? AppColors.green
+                                      : AppColors.red,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
-                    onPressed: _busy ? null : () => _processQr(m.user.qrToken),
-                    child: Text(
-                      isIn ? 'Out' : 'In',
-                      style: const TextStyle(fontSize: 12),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor:
+                            isIn ? AppColors.amberDark : AppColors.ink,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(56, 36),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                      ),
+                      onPressed:
+                          _busy ? null : () => _processQr(m.user.qrToken),
+                      child: Text(isIn ? 'Out' : 'In',
+                          style: const TextStyle(fontSize: 12)),
                     ),
-                  ),
+                  ],
                 ),
               ),
             );
@@ -446,4 +503,35 @@ class _HeadScannerScreenState extends State<HeadScannerScreen> {
       ),
     );
   }
+}
+
+class _ReticlePainter extends CustomPainter {
+  final Color color;
+  _ReticlePainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = color
+      ..strokeWidth = 3.2
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+
+    const len = 24.0;
+    final w = size.width;
+    final h = size.height;
+
+    canvas.drawLine(const Offset(0, len), Offset.zero, p);
+    canvas.drawLine(Offset.zero, const Offset(len, 0), p);
+    canvas.drawLine(Offset(w - len, 0), Offset(w, 0), p);
+    canvas.drawLine(Offset(w, 0), Offset(w, len), p);
+    canvas.drawLine(Offset(0, h - len), Offset(0, h), p);
+    canvas.drawLine(Offset(0, h), Offset(len, h), p);
+    canvas.drawLine(Offset(w - len, h), Offset(w, h), p);
+    canvas.drawLine(Offset(w, h - len), Offset(w, h), p);
+  }
+
+  @override
+  bool shouldRepaint(covariant _ReticlePainter oldDelegate) =>
+      oldDelegate.color != color;
 }
